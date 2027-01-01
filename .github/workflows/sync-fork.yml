@@ -1,5 +1,4 @@
 name: Sync fork
-
 on:
   schedule:
     - cron: '0 8 * * *' # 08:00 UTC (16:00 UTC+8)
@@ -11,25 +10,32 @@ on:
         default: fast-forward
         type: choice
         options:
-          - merge # 能快进则快进，分叉时生成合并提交（定时触发也用此策略）
-          - fast-forward # 仅快进，分叉则报错
+          - merge # 能快进则快进，分叉时生成合并提交
+          - fast-forward # 仅快进，分叉则报错（定时触发也用此策略）
           - rebase # 分叉时变基本地提交并强推，会改写提交 SHA，谨慎使用
-
 permissions:
   contents: write
-
 concurrency:
   group: syncfork-${{ github.repository }}
   cancel-in-progress: false
-
 jobs:
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Sync with upstream
-        uses: LuVx21/coding-action/.github/actions/syncfork-git@main
+      - name: Sync fork
+        id: syncfork
+        uses: LuVx21/coding-action/.github/actions/sync-branch@main
         with:
-          fork-branch: main
+          target-branch: main
           strategy: ${{ inputs.strategy || 'fast-forward' }}
           token: ${{ secrets.SYNC_TOKEN || github.token }}
+
+      - name: 有更新时合并到 luvx/sync
+        if: steps.syncfork.outputs.updated == 'true'
+        uses: LuVx21/coding-action/.github/actions/sync-branch@main
+        with:
+          source-repo: ${{ github.repository }} # 同仓库整合：源=目标仓库自身，必须显式指定
+          source-branch: main
+          target-branch: luvx/sync
+          strategy: merge
