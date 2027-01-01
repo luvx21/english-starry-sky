@@ -30,6 +30,6 @@ jobs:
       - name: Sync with upstream
         uses: LuVx21/coding-action/.github/actions/syncfork-git@main
         with:
-          branch: main
+          fork-branch: main
           strategy: ${{ inputs.strategy || 'fast-forward' }}
           token: ${{ secrets.SYNC_TOKEN || github.token }}
